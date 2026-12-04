@@ -1,21 +1,42 @@
 <!DOCTYPE html>
+<!-- =====================================================================
+     PROKOPTON — Beginner-Friendly Annotated Codebase
+     How this file is organized:
+       1. <head>    : Page title, PWA icons/manifest, fonts, and CSS styles.
+       2. <body>    : Visible layout (header, filters, cards, charts, modals, footer).
+       3. <script>  : App logic (saving to localStorage, streaks, charts, modals).
+     ===================================================================== -->
 <html lang="en" data-theme="serika">
 <head>
   <meta charset="UTF-8" />
+  <!-- Makes the layout match phone screens and respect iPhone notch/home-bar safe areas -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>prokopton - grid tracker</title>
 
+  <!-- PWA (Progressive Web App) settings so iPhone/Android can install it to Home Screen -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="512x512" href="./stoic_512.png" />
   <meta name="theme-color" content="#323437" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
+  <!-- Loads the JetBrains Mono font from Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
 
   <style>
+    /* -------------------------------------------------------------------
+       THEME COLOR VARIABLES
+       Change hex colors (#...) here to customize any theme.
+       --bg      : Main background color
+       --bg-alt  : Card / panel / input background color
+       --main    : Primary accent color (buttons, active tabs, highlights)
+       --sub     : Muted secondary text & subtle borders
+       --text    : Main readable text color
+       --error   : Delete / warning / destructive action color
+       --glass   : Translucent background for sticky top & floating bottom bars
+       ------------------------------------------------------------------- */
     :root, [data-theme="serika"] {
       --bg: #151617; --bg-alt: #1e232c; --main: #e2b714;
       --sub: #989ca2; --text: #deddd3; --error: #ca4754;
@@ -47,8 +68,10 @@
       --glass: rgba(6, 21, 24, 0.85);
     }
 
+    /* Reset default browser spacing and ensure padding doesn't widen boxes unexpectedly */
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
+    /* Page-level layout and safe-area spacing for mobile screens */
     body {
       background-color: var(--bg);
       color: var(--text);
@@ -60,11 +83,13 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Centers the app and caps maximum width at 680px on wide screens */
     .container {
       max-width: 680px; width: 100%; margin: 0 auto; flex: 1;
       display: flex; flex-direction: column; gap: 16px; padding-top: 12px;
     }
 
+    /* Top header bar: logo + quote on left, theme + settings on right */
     header { display: flex; justify-content: space-between; align-items: flex-start; }
     .header-left { display: flex; flex-direction: column; gap: 3px; }
     .logo { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 700; }
@@ -103,7 +128,7 @@
       color: var(--main);
     }
 
-    /* Sticky Floating Filter Wrapper */
+    /* Sticky frosted-glass bar that stays visible while scrolling */
     .sticky-filters {
       position: sticky;
       top: 0;
@@ -116,7 +141,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
 
-    /* Category Filter Bar */
+    /* Horizontal scrollable category buttons */
     .filter-bar {
       display: flex;
       gap: 8px;
@@ -148,7 +173,7 @@
       font-weight: 700;
     }
 
-    /* Input Box */
+    /* Quick "add habit" text box */
     .input-row {
       display: flex; align-items: center; gap: 10px; background: var(--bg-alt);
       padding: 12px 16px; border-radius: 8px; border: 1px solid transparent;
@@ -161,9 +186,10 @@
     }
     .input-row input::placeholder { color: var(--sub); }
 
-    /* Habit Cards */
+    /* Vertical stack of habit cards */
     .habits-grid { display: flex; flex-direction: column; gap: 16px; }
 
+    /* Individual habit card container */
     .habit-card {
       background: var(--bg-alt);
       border-radius: 10px;
@@ -220,7 +246,7 @@
       flex-wrap: wrap;
     }
 
-    /* High Contrast Icon-Only Action Buttons */
+    /* Edit (gear) and Delete (X) buttons in card header */
     .habit-actions {
       display: flex;
       gap: 6px;
@@ -263,7 +289,7 @@
       border-color: var(--error);
     }
 
-    /* Full-Horizon Interactive Visualization Matrix */
+    /* 91-day heatmap grid (7 rows = days of week, 13 columns = ~13 weeks) */
     .habit-matrix-container {
       width: 100%;
       padding: 2px 0 4px;
@@ -278,6 +304,7 @@
       width: 100%;
     }
 
+    /* Single day square inside the heatmap */
     .matrix-cell {
       position: relative;
       width: 100%;
@@ -298,6 +325,7 @@
       transform: scale(0.95);
     }
 
+    /* Small center dot used for weekly/monthly goal-met indicators when cell value is 0 */
     .matrix-cell[data-level="0"][data-dot="true"]::after {
       content: "";
       position: absolute;
@@ -311,11 +339,12 @@
       transform: translate(-50%, -50%);
     }
 
+    /* Intensity levels based on how close the logged value is to the goal */
     .matrix-cell[data-level="1"] { background: var(--habit-accent, var(--main)); opacity: 0.3; }
     .matrix-cell[data-level="2"] { background: var(--habit-accent, var(--main)); opacity: 0.65; }
     .matrix-cell[data-level="3"] { background: var(--habit-accent, var(--main)); opacity: 1; }
 
-    /* Bottom Action Row inside Card */
+    /* Bottom row inside each habit card: today's progress + "+ input" button */
     .habit-today-row {
       display: flex;
       justify-content: space-between;
@@ -353,7 +382,7 @@
       color: var(--bg);
     }
 
-    /* Chart View Styles */
+    /* Time-range buttons in Chart view (last 14d, 30d, 60d, all time) */
     .chart-range-bar {
       display: flex;
       gap: 8px;
@@ -381,7 +410,7 @@
       font-weight: 700;
     }
 
-    /* Per-Card Sub-Metric Selector Bar */
+    /* Buttons to switch between main metric and sub-metrics on a chart card */
     .metric-selector-bar {
       display: flex;
       gap: 6px;
@@ -409,7 +438,11 @@
       font-weight: 700;
     }
 
-    /* Static-Text Chart Box: HTML labels never stretch when chart height changes */
+    /* -------------------------------------------------------------------
+       CHART CONTAINER & STATIC HTML TEXT LABELS
+       Labels are placed in HTML/CSS around .chart-stage so changing
+       .chart-stage height scales the SVG plot without distorting text.
+       ------------------------------------------------------------------- */
     .chart-plot-box {
       position: relative;
       background: var(--bg);
@@ -462,10 +495,11 @@
       color: var(--sub);
       pointer-events: none;
     }
+    /* ADJUST CHART HEIGHT HERE (e.g., 140px, 180px, 220px) */
     .chart-stage {
       position: relative;
       width: 100%;
-      height: 180px; /* Adjust chart plot height freely here */
+      height: 180px;
     }
     .time-chart {
       width: 100%;
@@ -485,7 +519,7 @@
       pointer-events: none;
     }
 
-    /* Metrics Cards Grid below Chart — Horizontally Aligned Scores */
+    /* 3-column summary cards below each chart (highest record, average, longest streak) */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -505,7 +539,7 @@
     .metric-label {
       font-size: 0.65rem;
       line-height: 1.25;
-      min-height: calc(0.65rem * 1.25 * 2); /* Guarantees at least 2 lines of height */
+      min-height: calc(0.65rem * 1.25 * 2); /* Reserves space for at least 2 lines */
       color: var(--sub);
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -537,7 +571,7 @@
       color: var(--sub);
     }
 
-    /* Fixed Floating Bottom Navigation Bar */
+    /* Floating bottom tab switcher ("grid" vs "charts") */
     .bottom-nav-wrapper {
       position: fixed;
       bottom: 0;
@@ -586,7 +620,7 @@
       font-weight: 700;
     }
 
-    /* Color Swatch Picker Grid */
+    /* Habit accent color swatches inside the Edit Habit modal */
     .color-picker-grid {
       display: flex;
       gap: 10px;
@@ -609,7 +643,7 @@
       box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
     }
 
-    /* Full Calendar View inside Input Modal */
+    /* Monthly calendar grid inside the Log Progress modal */
     .calendar-box {
       background: var(--bg-alt);
       border: 1px solid var(--sub);
@@ -703,7 +737,7 @@
       color: var(--bg);
     }
 
-    /* Repeat Controls inside Edit Modal */
+    /* Repeat schedule buttons & options inside Edit Habit modal */
     .repeat-options-grid {
       display: flex;
       gap: 6px;
@@ -780,7 +814,7 @@
       font-weight: 700;
     }
 
-    /* Sub-Metric Editor inside Edit Modal */
+    /* Sub-metric rows inside Edit Habit modal */
     .submetric-list {
       display: flex;
       flex-direction: column;
@@ -835,7 +869,7 @@
       color: var(--main);
     }
 
-    /* Modals (Edit, Input & Settings) */
+    /* Popup dialog overlay (hidden until ".open" class is added) */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
       display: none; place-items: center; padding: 20px; z-index: 50;
@@ -901,6 +935,7 @@
     }
     .modal-buttons button.primary { background: var(--main); color: var(--bg); border-color: var(--main); font-weight: 700; }
 
+    /* Bottom footer with app label and version/timestamp */
     footer {
       text-align: center; font-size: 0.7rem; color: var(--sub); padding-top: 6px;
       display: flex; flex-direction: column; gap: 3px;
@@ -914,6 +949,7 @@
 </head>
 <body>
   <div class="container">
+    <!-- Top Header -->
     <header>
       <div class="header-left">
         <div class="logo"><span>&gt;_</span> prokopton</div>
@@ -927,7 +963,7 @@
       </div>
     </header>
 
-    <!-- Sticky Floating Filter Bar (Switches between Categories and Chart Ranges) -->
+    <!-- Sticky Filter Bar: shows category chips in Grid mode, or date range buttons in Charts mode -->
     <div class="sticky-filters" id="stickyFilters">
       <div class="filter-bar" id="filterBar"></div>
       <div class="chart-range-bar" id="chartRangeBar" style="display: none;">
@@ -938,29 +974,30 @@
       </div>
     </div>
 
-    <!-- Quick Add Input -->
+    <!-- Quick Add Habit Form -->
     <form class="input-row" id="addForm">
       <span class="prompt-char">+</span>
       <input type="text" id="habitInput" placeholder="add habit (e.g. cycling, read, gym)..." autocomplete="off" />
     </form>
 
-    <!-- Current View Section (Cards with Heatmaps) -->
+    <!-- Main Habit Cards & Heatmaps Section -->
     <section id="cardsSection" style="display: flex; flex-direction: column; gap: 16px;">
       <div class="habits-grid" id="habitsGrid"></div>
     </section>
 
-    <!-- Chart View Section -->
+    <!-- Line Charts & Summary Stats Section -->
     <section id="chartSection" style="display: none; flex-direction: column; gap: 16px;">
       <div class="habits-grid" id="chartContainer"></div>
     </section>
 
+    <!-- Footer -->
     <footer>
       <span>prokopton • local storage PWA</span>
       <span class="version-meta" id="versionMeta"></span>
     </footer>
   </div>
 
-  <!-- Fixed Floating Bottom Navigation Bar -->
+  <!-- Fixed Bottom Navigation Bar -->
   <div class="bottom-nav-wrapper">
     <nav class="bottom-nav">
       <button class="nav-tab active" id="currentViewBtn">grid</button>
@@ -968,7 +1005,7 @@
     </nav>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Settings & JSON Backup Modal -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-box">
       <h3>settings & data backup</h3>
@@ -998,7 +1035,7 @@
     </div>
   </div>
 
-  <!-- Input Progress Modal with Full Calendar -->
+  <!-- Log Progress Modal (includes clickable calendar + numeric inputs) -->
   <div class="modal-backdrop" id="inputModal">
     <form class="modal-box" id="inputForm">
       <h3 id="inputModalTitle">log progress</h3>
@@ -1032,7 +1069,7 @@
     </form>
   </div>
 
-  <!-- Edit Habit Modal -->
+  <!-- Edit Habit Settings Modal -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-box">
       <h3>edit habit settings</h3>
@@ -1089,6 +1126,10 @@
   </div>
 
   <script>
+    /* -------------------------------------------------------------------
+       1. CONSTANTS & VERSION STAMP
+       Update APP_VERSION and LAST_UPDATED before releasing changes.
+       ------------------------------------------------------------------- */
     const THEMES = ['serika', 'carbon', 'dracula', 'nord', 'matrix', 'yggdrasil'];
     const STORAGE_KEY = 'prokopton_habitkit_v12';
     const APP_VERSION = 'v12.3';
@@ -1124,6 +1165,9 @@
       }
     }
 
+    /* -------------------------------------------------------------------
+       2. DATE & CALENDAR HELPERS
+       ------------------------------------------------------------------- */
     function dateToKey(dateObj) {
       const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
       const offset = d.getTimezoneOffset();
@@ -1157,6 +1201,9 @@
       return new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
     }
 
+    /* -------------------------------------------------------------------
+       3. APP STATE & LOCAL STORAGE
+       ------------------------------------------------------------------- */
     function normalizeRepeat(rep) {
       const validTypes = ['everyday', 'every_x_day', 'specific_days', 'times_a_week', 'times_a_month'];
       const type = validTypes.includes(rep?.type) ? rep.type : 'everyday';
@@ -1201,6 +1248,7 @@
       habits: (rawState.habits || []).map(normalizeHabit)
     };
 
+    // UI session state (not saved to localStorage)
     let currentFilter = 'all';
     let viewMode = 'cards';
     let chartRange = '14';
@@ -1228,6 +1276,9 @@
       save();
     }
 
+    /* -------------------------------------------------------------------
+       4. GOAL, REPEAT SCHEDULE & STREAK CALCULATIONS
+       ------------------------------------------------------------------- */
     function isDayGoalMet(habit, dateStr) {
       const val = habit.history[dateStr] || 0;
       return val >= (habit.goal || 1);
@@ -1470,6 +1521,9 @@
       save();
     }
 
+    /* -------------------------------------------------------------------
+       5. RENDERING: FILTERS, HEATMAP CARDS & CHARTS
+       ------------------------------------------------------------------- */
     function renderFilterBar() {
       const filterBar = document.getElementById('filterBar');
       filterBar.innerHTML = '';
@@ -1555,6 +1609,7 @@
             <div class="habit-matrix">
         `;
 
+        // Generates the last 91 days (13 weeks * 7 days) ending today
         for (let i = 90; i >= 0; i--) {
           const cellDate = addDays(todayObj, -i);
           const dateStr = dateToKey(cellDate);
@@ -1682,7 +1737,7 @@
         const sumVals = allVals.reduce((a, b) => a + b, 0);
         const avgVal = allVals.length > 0 ? (sumVals / allVals.length).toFixed(1) : '0';
 
-        // Plot coordinates inside .chart-stage (with no <text> inside SVG so height changes never distort fonts)
+        // Internal SVG coordinate grid (used to plot lines/dots inside .chart-stage)
         const width = 600;
         const height = 150;
         const padLeft = 4;
@@ -1825,6 +1880,9 @@
       }
     }
 
+    /* -------------------------------------------------------------------
+       6. NAVIGATION, QUICK ADD & BACKUP / SETTINGS MODALS
+       ------------------------------------------------------------------- */
     document.getElementById('currentViewBtn').onclick = () => {
       viewMode = 'cards';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1875,17 +1933,14 @@
       };
     });
 
-    // Settings Modal Logic
     const settingsModal = document.getElementById('settingsModal');
     document.getElementById('openSettingsBtn').onclick = () => settingsModal.classList.add('open');
     document.getElementById('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
     settingsModal.onclick = (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); };
 
-    // Export Backup JSON (PWA Compatible via Share Sheet / Blob)
     document.getElementById('exportDataBtn').onclick = async () => {
       const jsonString = JSON.stringify(state, null, 2);
       const fileName = `prokopton_backup_${todayKey()}.json`;
-
       const blob = new Blob([jsonString], { type: 'application/json' });
 
       if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: 'application/json' })] })) {
@@ -1924,7 +1979,6 @@
       }
     };
 
-    // Import / Restore Backup JSON
     const importFileInput = document.getElementById('importFileInput');
     document.getElementById('importDataBtn').onclick = () => importFileInput.click();
 
@@ -1954,7 +2008,6 @@
       }
     };
 
-    // Reset Data
     document.getElementById('resetDataBtn').onclick = () => {
       if (confirm('Are you sure you want to reset all habits and history? This cannot be undone unless you have exported a backup.')) {
         localStorage.removeItem(STORAGE_KEY);
@@ -1962,7 +2015,9 @@
       }
     };
 
-    // Input Progress Modal & Full Calendar Logic
+    /* -------------------------------------------------------------------
+       7. LOG PROGRESS MODAL & EDIT HABIT MODAL
+       ------------------------------------------------------------------- */
     const inputModal = document.getElementById('inputModal');
     const inputDateEl = document.getElementById('inputDate');
     const inputAmountEl = document.getElementById('inputAmount');
@@ -2113,7 +2168,6 @@
       loggingHabitId = null;
     };
 
-    // Edit Habit Modal, Repeat Config & Sub-Metrics Editor
     const editModal = document.getElementById('editModal');
     const editSubmetricsList = document.getElementById('editSubmetricsList');
     const repeatConfigBox = document.getElementById('repeatConfigBox');
@@ -2310,6 +2364,9 @@
     inputModal.onclick = (e) => { if (e.target === inputModal) inputModal.classList.remove('open'); };
     editModal.onclick = (e) => { if (e.target === editModal) editModal.classList.remove('open'); };
 
+    /* -------------------------------------------------------------------
+       8. STARTUP INITIALIZATION
+       ------------------------------------------------------------------- */
     function cycleTheme() {
       const next = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
       applyTheme(next);
